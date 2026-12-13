@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arrange files
+        run: |
+          mkdir -p app/src/main/kotlin/com/sicnorp/callbutton
+          mv SicnorpApp.kt app/src/main/kotlin/com/sicnorp/callbutton/
+          mv AndroidManifest.xml app/src/main/
+          mv app.build.gradle.kts app/build.gradle.kts
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.10.2" }
+      - run: gradle :app:assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Sicnorp.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Sicnorp-apk, path: Sicnorp.apk }
+        
